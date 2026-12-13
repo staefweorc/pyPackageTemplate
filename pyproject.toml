@@ -20,7 +20,7 @@ Repository = "https://github.com/grmlqSOTFTtk/mypackage"
 dev = [
     "ruff>=0.17.6",
     "mypy>=2.4.1",
-    "lefthook>=2.3.1",
+    "lefthook>=2.3.2",
     "git-cliff>=2.14.2",
 ]
 
