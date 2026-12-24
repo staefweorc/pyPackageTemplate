@@ -2,10 +2,15 @@
 #
 # Usage: ./release.sh v[X.Y.Z]
 #
-# Bumps the version in pyproject.toml, regenerates CHANGELOG.md, commits, and
-# creates an annotated tag whose message is the changelog for the new version.
+# Env: RELEASE_BRANCH    branch releases must be cut from (default: master)
+#
+# Runs lint and tests, bumps the version in pyproject.toml, regenerates
+# CHANGELOG.md, commits, and creates an annotated tag whose message is the
+# changelog for the new version.
 
 set -euo pipefail
+
+RELEASE_BRANCH="${RELEASE_BRANCH:-master}"
 
 if [ -z "${1:-}" ]; then
 	echo "Please provide a tag."
@@ -21,6 +26,12 @@ if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
 	exit 1
 fi
 
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" != "$RELEASE_BRANCH" ]; then
+	echo "Error: must release from '$RELEASE_BRANCH' (on '$branch')."
+	exit 1
+fi
+
 # Refuse to release from a dirty tree so the version bump is the only change.
 if [ -n "$(git status --porcelain)" ]; then
 	echo "Error: working tree is not clean. Commit or stash changes first."
@@ -31,6 +42,13 @@ if git rev-parse "$tag" >/dev/null 2>&1; then
 	echo "Error: tag '$tag' already exists."
 	exit 1
 fi
+
+echo "Preparing $tag..."
+
+ruff check .
+ruff format --check .
+mypy
+python -m unittest discover -s tests -p "*.py"
 
 # Only the first `version =` line is replaced: that is the one under [project].
 python - "$version" <<'PY'
@@ -49,7 +67,7 @@ PY
 
 git-cliff --config cliff.toml --tag "$tag" --output CHANGELOG.md
 
-git add -A
+git add pyproject.toml CHANGELOG.md
 git commit -m "chore(release): prepare for $tag"
 
 # The release commit itself is skipped by cliff.toml, so --unreleased yields
