@@ -19,7 +19,7 @@ Repository = "https://github.com/grmlqSOTFTtk/mypackage"
 [project.optional-dependencies]
 dev = [
     "ruff>=0.17.7",
-    "mypy>=2.4.1",
+    "mypy>=2.5.0",
     "lefthook>=2.3.3",
     "git-cliff>=2.14.2",
 ]
